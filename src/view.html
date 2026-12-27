@@ -1,0 +1,32 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Card spending | Quarterly review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf0ed;color:#152c39;font:16px Segoe UI,Arial}main{max-width:1440px;margin:auto;padding:30px 4%}header,nav,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:14px}strong,small{font:bold 12px monospace;letter-spacing:1.4px}strong{color:#00756b}select,button{font:600 15px Segoe UI;padding:10px 18px;background:white;border:1px solid #ccd8d7;border-radius:8px;color:inherit}button{cursor:pointer}button.on{background:#142f3e;color:white}h1{font:normal 48px Georgia;margin:16px 0 8px;letter-spacing:-1.5px}p{margin:6px 0 18px;color:#4b6269;line-height:1.5}section,article{display:grid;gap:16px;grid-template-columns:repeat(4,1fr)}article{margin:16px 0;grid-template-columns:1.65fr 1fr}aside,div.panel{background:white;padding:22px;border-radius:14px}aside:first-child{background:#142f3e;color:white}aside:first-child em{color:#7ce5cc}b{display:block;font:600 32px Segoe UI;margin:6px 0;letter-spacing:-1px}em{color:#00756b;font:600 15px Segoe UI}h2{font:normal 25px Georgia;margin:0 0 8px}svg{width:100%;display:block}text{fill:#46616b;font:14px Segoe UI}.bar{height:10px;background:#e6eeed;border-radius:6px;margin:10px 0 4px;overflow:hidden}i{display:block;background:#087e73;height:100%}.band{margin:20px 0}.strip{padding:17px 21px;background:#d2e9e2;border-radius:10px;line-height:1.5}footer{font-size:13px;color:#526670;margin-top:16px}a{color:inherit} @media(max-width:940px){header,footer,nav{flex-wrap:wrap}section{grid-template-columns:1fr 1fr}article{grid-template-columns:1fr}h1{font-size:36px}aside{padding:12px}b{font-size:23px}}
+</style><main>
+<header><strong>08 &nbsp; / &nbsp; CONSUMER CREDIT &nbsp; • &nbsp; US LARGE BANKS</strong><nav><button class=on>Quarterly trend</button><button>Growth drivers</button><select aria-label="Quarter"></select></nav></header>
+<h1>Credit card spending</h1><p id=sub></p><section></section><article><div class=panel id=trend></div><div class=panel><h2>Spend by credit score</h2><p>Average purchases per active account · USD</p><div id=bands></div><small>CHANGE FROM THE SAME QUARTER LAST YEAR</small></div></article><div class=strip></div>
+<footer><span>Source · <a href="https://www.philadelphiafed.org/surveys-and-data/large-bank-credit-card-and-mortgage-data">Philadelphia Fed, FR Y-14M</a> · Q2 2026 release · Nominal USD</span><span>Reported accounts include inactive accounts. Score bands use active accounts only.</span></footer></main>
+<script>
+const d=DATA_JSON,$=s=>document.querySelector(s),sel=$('select'),buttons=[...document.querySelectorAll('button')],fmt=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),pct=n=>(n>0?'+':'')+fmt(n)+'%',usd=n=>(n<0?'−':'')+'$'+fmt(Math.abs(n)),labels=['Below 660','660–719','720 or higher'];
+let mode=location.hash==='#drivers'?1:0;
+sel.innerHTML=d.map((r,i)=>i<4?'':'<option value='+i+'>'+r.season+' '+r.yr+'</option>').reverse().join('');
+buttons.forEach((b,i)=>b.onclick=()=>{mode=i;render()});sel.onchange=render;
+function render(){
+buttons.forEach((b,i)=>b.className=i===mode?'on':'');
+let j=+sel.value,r=d[j],p=d[j-4],gap=(r.volume-p.volume)/100,rate=(x,y)=>100*(x/y-1);
+$('#sub').textContent=r.season+' '+r.yr+' compared with '+p.season+' '+p.yr+'   /   Purchases less returns across reporting banks';
+$('section').innerHTML=[['NET PURCHASES',usd(r.volume/100)+'B',r.growth_pct],['ACCOUNTS',fmt(r.accounts/100)+'M',rate(r.accounts,p.accounts)],['PER REPORTED ACCOUNT',usd(r.per_reported),rate(r.volume/r.accounts,p.volume/p.accounts)],['ANNUAL CHANGE',usd(gap)+'B',null]].map(([l,v,z])=>'<aside><small>'+l+'</small><b>'+v+'</b><em>'+(z===null?'vs '+p.period:pct(z)+' YoY')+'</em></aside>').join('');
+let keys=['low_band','mid_band','high_band'];
+$('#bands').innerHTML=keys.map((k,i)=>'<div class=band><div class=row><span>'+labels[i]+'</span><strong>'+usd(r[k]/100)+'</strong></div><div class=bar><i style="width:'+100*r[k]/Math.max(...keys.map(k=>r[k]))+'%"></i></div><em>'+pct(rate(r[k],p[k]))+'</em></div>').join('');
+let s='',txt=(x,y,t,a='middle')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+a+'">'+t+'</text>';
+if(!mode){
+let rows=d.slice(Math.max(0,j-11),j+1),max=Math.ceil(Math.max(...rows.map(x=>x.volume))/20000)*200,w=630/rows.length;
+for(let i=0;i<=4;i++)s+='<path stroke="#dce6e5" d="M55 '+(220-48*i)+'h630"/>'+txt(48,225-48*i,max*i/4,'end');
+rows.forEach((a,i)=>{let x=55+w*(i+.5),h=a.volume/100/max*192;s+='<rect rx="4" x="'+(x-w*.34)+'" y="'+(220-h)+'" width="'+w*.68+'" height="'+h+'" fill="'+(a===r?'#00776b':a===p?'#ce822c':'#9ebbc2')+'"><title>'+a.period+' '+usd(a.volume/100)+'B</title></rect>'+txt(x,241,a.season)+txt(x,260,a.yr)});
+}else{
+let max=Math.max(...[r.count_bn,r.intensity_bn,gap].map(Math.abs));
+[r.count_bn,r.intensity_bn,gap].forEach((n,i)=>{let y=24+i*87,w=Math.abs(n)/max*310;s+=txt(6,y,['Account count','Purchases per reported account','Net change'][i],'start')+txt(681,y,usd(n)+'B','end')+'<rect rx="4" x="'+(n<0?345-w:345)+'" y="'+(y+11)+'" width="'+w+'" height="26" fill="'+(n<0?'#bf6734':i===2?'#142f3e':'#00776b')+'"/>'});s+='<path stroke="#839a9e" d="M345 12v238"/>';
+}
+$('#trend').innerHTML='<h2>'+(mode?'What changed year over year?':'Quarterly net purchases')+'</h2><p>'+(mode?'USD billions · Account growth valued at last year’s spending rate':'USD billions · Gold marks the same quarter last year')+'</p><svg viewBox="0 0 700 275">'+s+'</svg>';
+$('.strip').textContent=mode?'At the prior spending rate, the change in account count contributed '+usd(r.count_bn)+'B. The change in spending per reported account contributed '+usd(r.intensity_bn)+'B.':'Net purchases '+(gap>0?'rose':'fell')+' by '+usd(Math.abs(gap))+'B from a year earlier. The average across all reported accounts moved from '+usd(p.per_reported)+' to '+usd(r.per_reported)+'.';
+}render()
+</script></html>
